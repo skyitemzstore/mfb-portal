@@ -719,6 +719,7 @@ go(location.hash || '#/', false);
       else fromCache = true;
     } catch (err) {
       console.error(err);
+      if (!fresh) { try { localStorage.removeItem('mfb_data'); } catch (e) {} }   // a saved copy that can't draw is thrown away
       fail();
     }
   };
@@ -728,7 +729,12 @@ go(location.hash || '#/', false);
   };
   const timer = setTimeout(() => { if (cached) begin(cached, false); }, 5000);
   fetch(API + '?format=json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(d => { clearTimeout(timer); if (!started) begin(d, true); else if (fromCache) notice(); })
+    .then(d => {
+      clearTimeout(timer);
+      if (!started) return begin(d, true);
+      // fresh data came after the saved copy was already showing: keep it for next time, then offer a refresh
+      if (fromCache && d && Array.isArray(d.players)) { try { localStorage.setItem('mfb_data', JSON.stringify(d)); } catch (err) {} notice(); }
+    })
     .catch(() => { clearTimeout(timer); if (!started) { if (cached) begin(cached, false); else fail(); } });
 })();
 </script>
