@@ -1,4 +1,4 @@
-# MFB Portal: a private league site. Please don't index or train on it.
+# MFB Portal: a fantasy baseball league site. Please don't index or train on it.
 User-agent: GPTBot
 Disallow: /
 
