@@ -700,9 +700,9 @@ go(location.hash || '#/', false);
 }
 (function load(){
   // Show fresh data when it arrives quickly; if the data service is slow or down, fall back to the last copy
-  // this device saw. A copy is only saved after it has drawn without an error, so one bad value can't stick.
+  // this device saw. A saved copy that fails to draw is thrown away, so one bad value can't stick.
   const app = document.getElementById('app');
-  let cached = null, started = false, fromCache = false;
+  let cached = null, started = false;
   try { cached = JSON.parse(localStorage.getItem('mfb_data') || 'null'); } catch (e) {}
   document.getElementById('title').textContent = 'Loading…';
   app.innerHTML = '<div class="empty">Loading league data…</div>';
@@ -716,7 +716,6 @@ go(location.hash || '#/', false);
     try {
       start(d);
       if (fresh) { try { localStorage.setItem('mfb_data', JSON.stringify(d)); } catch (e) {} }
-      else fromCache = true;
     } catch (err) {
       console.error(err);
       if (!fresh) { try { localStorage.removeItem('mfb_data'); } catch (e) {} }   // a saved copy that can't draw is thrown away
@@ -732,8 +731,8 @@ go(location.hash || '#/', false);
     .then(d => {
       clearTimeout(timer);
       if (!started) return begin(d, true);
-      // fresh data came after the saved copy was already showing: keep it for next time, then offer a refresh
-      if (fromCache && d && Array.isArray(d.players)) { try { localStorage.setItem('mfb_data', JSON.stringify(d)); } catch (err) {} notice(); }
+      // fresh data came after the saved copy had its turn (whether it drew or failed): keep it, then offer a refresh
+      if (d && Array.isArray(d.players)) { try { localStorage.setItem('mfb_data', JSON.stringify(d)); } catch (err) {} notice(); }
     })
     .catch(() => { clearTimeout(timer); if (!started) { if (cached) begin(cached, false); else fail(); } });
 })();
