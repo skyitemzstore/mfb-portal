@@ -3,8 +3,8 @@
  "short_name": "MFB Portal",
  "start_url": "./",
  "display": "standalone",
- "background_color": "#0c1526",
- "theme_color": "#0c1526",
+ "background_color": "#041e42",
+ "theme_color": "#041e42",
  "icons": [
   {
    "src": "icon-192.png",
