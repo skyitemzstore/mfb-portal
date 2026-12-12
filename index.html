@@ -293,6 +293,8 @@ mark{background:#ffe58a;color:inherit;border-radius:2px;padding:0 1px}
 
 .newdata{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:6;border:0;border-radius:10px;background:var(--night);color:var(--on-night);font:500 14px Barlow,sans-serif;padding:12px 16px;box-shadow:0 8px 24px rgba(12,21,38,.2);cursor:pointer;max-width:calc(100% - 32px)}
 .newdata[hidden]{display:none}
+.stale{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:6;border:1px solid var(--amber-b);border-radius:10px;background:var(--amber);color:var(--amber-t);font:500 13px/18px Barlow,sans-serif;padding:10px 14px;text-align:center;box-shadow:0 8px 24px rgba(12,21,38,.12);width:max-content;max-width:calc(100% - 32px)}
+.stale[hidden]{display:none}
 
 @media (min-width:600px) and (max-width:899px){.teams{grid-template-columns:1fr 1fr}}
 @media (min-width:900px){
@@ -323,7 +325,7 @@ mark{background:#ffe58a;color:inherit;border-radius:2px;padding:0 1px}
   .rules-layout aside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
   .home{grid-template-columns:3fr 2fr;align-items:start}
   .matches{grid-template-columns:1fr 1fr}
-  .newdata{bottom:24px}
+  .newdata,.stale{bottom:24px}
 }
 @media (max-width:899px){.rules-layout aside .toc{max-height:240px;overflow:auto}}
 </style>
@@ -340,6 +342,7 @@ mark{background:#ffe58a;color:inherit;border-radius:2px;padding:0 1px}
 </header>
 <main><div class="wrap" id="app"></div></main>
 <button id="newdata" class="newdata" type="button" hidden onclick="location.reload()">New league data is available. Tap to refresh.</button>
+<div id="stale" class="stale" role="status" hidden></div>
 <nav class="tabs" id="tabs" aria-label="Main"></nav>
 
 <script>
@@ -351,7 +354,10 @@ const $ = id => document.getElementById(id);
 const isP = p => !!PITCH[p.pos];
 const latest = DATA.statsSeasons[0] || '';
 const teams = DATA.order.map(t => Object.assign({}, t, {players: P.filter(p => p.o === t.owner).sort((a, b) => (a.r || 99) - (b.r || 99) || a.n.localeCompare(b.n))}));
-const byAbbr = a => teams.find(t => t.abbr === a) || teams[0];
+// Exact ESPN codes only: the keeper sheet uses other codes for four teams (TDP, BETT, SEA, TJL), and SEA and Sea are different owners.
+const byAbbr = a => teams.find(t => t.abbr === a) || null;
+// No code in the link: the last team this device looked at, else the first team.
+const pickTeam = a => a ? byAbbr(a) : (byAbbr(store.get('mfb_team')) || teams[0]);
 const teamOf = owner => teams.find(t => t.owner === owner);
 const ord = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
 const kept = p => (p.y || 0) > 1;
@@ -417,9 +423,15 @@ function viewKeepers(){
 }
 
 // ---------- Team ----------
+function teamMissing(abbr){
+  head('Team not found', '', true);
+  return `<div class="empty">No team uses the code “${esc(abbr)}”. Team codes come from ESPN.</div><div class="chips" style="justify-content:center">${teams.map(x => `<a class="chip" href="#/team/${encodeURIComponent(x.abbr)}">${esc(x.abbr)}</a>`).join('')}</div>`;
+}
 function viewTeam(abbr){
   nav('Teams');
-  const t = byAbbr(abbr), hit = t.players.filter(p => !isP(p)), pit = t.players.filter(isP);
+  const t = pickTeam(abbr);
+  if (!t) return teamMissing(abbr);
+  const hit = t.players.filter(p => !isP(p)), pit = t.players.filter(isP);
   store.set('mfb_team', t.abbr);
   head(`${t.owner} · ${t.abbr}`, `${t.players.length} players · ${hit.length} hitters · ${pit.length} pitchers · Round 1 pick ${t.pick}`, true);
   const chips = `<div class="chips" role="tablist" aria-label="Teams">${teams.map(x => `<a class="chip ${x.abbr === t.abbr ? 'on' : ''}" href="#/team/${encodeURIComponent(x.abbr)}">${esc(x.abbr)}</a>`).join('')}</div>`;
@@ -429,14 +441,13 @@ function viewTeam(abbr){
   const list = (label, ps) => `<section class="card sec list" aria-label="${label}"><div class="sechd"><span>${label}</span><span>${latest} stats · ${C.season} cost</span></div>${ps.map(row).join('') || '<div class="empty">None</div>'}</section>`;
   const projHead = DATA.years.proj.slice(0, 3).map((y, i) => `<th class="${i ? '' : 'grp'}" title="Cost in ${esc(y)} if kept every year">${esc(y)} if kept</th>`).join('');
   const projCells = p => p.proj.slice(0, 3).map((v, i) => `<td class="${i ? '' : 'grp'} ${v === 1 ? 'floor' : ''}">${v == null ? '' : esc(v)}</td>`).join('');
-  const tblH = `<table class="tbl card"><thead><tr><th class="l">Hitter</th><th>Pos</th><th>MLB</th><th class="grp">${C.season} cost</th><th>Year if kept</th><th class="grp">${latest} AVG</th><th>HR</th><th>R</th><th>RBI</th><th>SB</th><th>OPS</th>${projHead}</tr></thead><tbody>${hit.map(p => {
-      const s = (st(p) || {}).h || [];
-      return `<tr class="${kept(p) ? 'kept' : ''}"><td class="l"><a href="${plink(p)}">${esc(p.n)}</a></td><td>${esc(p.pos)}</td><td>${esc(info(p).team || '')}</td><td class="cost grp">${pill(p.r, 1)}</td><td>${esc(p.y || '')}</td><td class="grp">${esc(s[2] || '–')}</td><td>${esc(s[3] ?? '–')}</td><td>${esc(s[4] ?? '–')}</td><td>${esc(s[5] ?? '–')}</td><td>${esc(s[6] ?? '–')}</td><td>${esc(s[7] || '–')}</td>${projCells(p)}</tr>`;
+  // One table for hitters and pitchers. cols: [heading, index in the stat line, rate stat?]. A rate stat shows – when blank; a count shows 0.
+  const statTbl = (label, ps, kind, cols, style) => `<table class="tbl card"${style || ''}><thead><tr><th class="l">${label}</th><th>Pos</th><th>MLB</th><th class="grp">${C.season} cost</th><th>Year if kept</th>${cols.map(([h], i) => `<th${i ? '' : ' class="grp"'}>${i ? '' : latest + ' '}${h}</th>`).join('')}${projHead}</tr></thead><tbody>${ps.map(p => {
+      const s = (st(p) || {})[kind] || [];
+      return `<tr class="${kept(p) ? 'kept' : ''}"><td class="l"><a href="${plink(p)}">${esc(p.n)}</a></td><td>${esc(p.pos)}</td><td>${esc(info(p).team || '')}</td><td class="cost grp">${pill(p.r, 1)}</td><td>${esc(p.y || '')}</td>${cols.map(([, j, rate], i) => `<td${i ? '' : ' class="grp"'}>${esc(rate ? s[j] || '–' : s[j] ?? '–')}</td>`).join('')}${projCells(p)}</tr>`;
     }).join('')}</tbody></table>`;
-  const tblP = `<table class="tbl card" style="margin-top:12px"><thead><tr><th class="l">Pitcher</th><th>Pos</th><th>MLB</th><th class="grp">${C.season} cost</th><th>Year if kept</th><th class="grp">${latest} IP</th><th>W</th><th>SV</th><th>HLD</th><th>K</th><th>ERA</th><th>WHIP</th>${projHead}</tr></thead><tbody>${pit.map(p => {
-      const s = (st(p) || {}).p || [];
-      return `<tr class="${kept(p) ? 'kept' : ''}"><td class="l"><a href="${plink(p)}">${esc(p.n)}</a></td><td>${esc(p.pos)}</td><td>${esc(info(p).team || '')}</td><td class="cost grp">${pill(p.r, 1)}</td><td>${esc(p.y || '')}</td><td class="grp">${esc(s[2] || '–')}</td><td>${esc(s[3] ?? '–')}</td><td>${esc(s[4] ?? '–')}</td><td>${esc(s[5] ?? '–')}</td><td>${esc(s[6] ?? '–')}</td><td>${esc(s[7] || '–')}</td><td>${esc(s[8] || '–')}</td>${projCells(p)}</tr>`;
-    }).join('')}</tbody></table>`;
+  const tblH = statTbl('Hitter', hit, 'h', [['AVG', 2, 1], ['HR', 3], ['R', 4], ['RBI', 5], ['SB', 6], ['OPS', 7, 1]]);
+  const tblP = statTbl('Pitcher', pit, 'p', [['IP', 2, 1], ['W', 3], ['SV', 4], ['HLD', 5], ['K', 6], ['ERA', 7, 1], ['WHIP', 8, 1]], ' style="margin-top:12px"');
   return `<p style="margin:0 0 16px"><a class="btn" href="#/planner/${encodeURIComponent(t.abbr)}">Plan ${esc(t.abbr)} keepers</a></p>
     ${chips}
     <div class="key"><b>Key</b>${keyCost}${keyKept}<span><span style="color:#9aa1ad;font-weight:600">1</span> in gray = cost has hit the round 1 floor</span></div>
@@ -496,7 +507,8 @@ function assignCosts(sel){
 }
 function viewPlanner(abbr){
   nav('Keepers');
-  const t = byAbbr(abbr || store.get('mfb_team') || '');
+  const t = pickTeam(abbr);
+  if (!t) return teamMissing(abbr);
   store.set('mfb_team', t.abbr);
   head('Keeper planner', `${t.owner} · ${t.abbr} · pick ${C.keepers.hitters} hitters and ${C.keepers.pitchers} pitchers`, false);
   const key = 'mfb_keep_' + C.season + '_' + t.abbr;
@@ -530,7 +542,9 @@ function viewPlanner(abbr){
     </div></div>`;
 }
 function bindPlanner(abbr){
-  const t = byAbbr(abbr || store.get('mfb_team') || ''), key = 'mfb_keep_' + C.season + '_' + t.abbr;
+  const t = pickTeam(abbr);
+  if (!t) return;
+  const key = 'mfb_keep_' + C.season + '_' + t.abbr;
   document.querySelectorAll('.plab input').forEach(cb => cb.addEventListener('change', () => {
     const cur = new Set(store.get(key) || []);
     cb.checked ? cur.add(cb.dataset.n) : cur.delete(cb.dataset.n);
@@ -712,9 +726,11 @@ function untilText(ms){
   return m > 0 ? `in ${m} min` : 'now';
 }
 const fmtWhen = (ms, withTime) => new Date(ms).toLocaleString(undefined, withTime ? { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', year: 'numeric' });
+// A bare YYYY-MM-DD is that day here. Date.parse reads it as midnight in London, a day early in Michigan.
+const parseDay = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '').trim()); return m ? new Date(+m[1], m[2] - 1, +m[3]).getTime() : Date.parse(s); };
 function keyDates(){
   const out = [], fresh = ESPN && Number(ESPN.season) >= C.season;
-  const trade = Date.parse(C.tradesOpen);
+  const trade = parseDay(C.tradesOpen);
   if (trade && trade > Date.now()) out.push({ ms: trade, label: 'Trades, waivers and free agency open', time: false });
   if (fresh && ESPN.keeperDeadline && ESPN.keeperDeadline > Date.now()) out.push({ ms: ESPN.keeperDeadline, label: 'Keepers due in ESPN', time: true });
   if (fresh && ESPN.draftDate && ESPN.draftDate > Date.now()) out.push({ ms: ESPN.draftDate, label: `${C.season} draft${ESPN.draftType ? ' (' + ESPN.draftType.toLowerCase() + ')' : ''}`, time: true });
@@ -827,16 +843,18 @@ function go(route, push){
   if (push !== false && location.hash !== cur) { location.hash = cur; return; }   // hashchange renders
   render(); window.scrollTo(0, 0);
 }
+// A link cut off in a text message (".../Jung%20Hoo%2") can't be decoded; keep it as typed so the page says "not found" instead of crashing.
+const routeParts = () => cur.slice(2).split('/').map(s => { try { return decodeURIComponent(s); } catch (e) { return s; } });
 // The ← button always goes to the page above this one, so it never leaves the site.
 function parentRoute(){
-  const parts = cur.slice(2).split('/').map(decodeURIComponent);
+  const parts = routeParts();
   if (parts[0] === 'player') { const p = P.find(x => x.n === parts.slice(1).join('/')), t = p && teamOf(p.o); return t ? '#/team/' + encodeURIComponent(t.abbr) : '#/teams'; }
   return '#/teams';   // the back button only shows on team and player pages
 }
 function render(){
-  const parts = cur.slice(2).split('/').map(decodeURIComponent);
+  const parts = routeParts();
   let html, after;
-  if (parts[0] === 'team') html = viewTeam(parts[1] || store.get('mfb_team') || '');
+  if (parts[0] === 'team') html = viewTeam(parts[1] || '');
   else if (parts[0] === 'player') html = viewPlayer(parts.slice(1).join('/'));
   else if (parts[0] === 'planner') { html = viewPlanner(parts[1]); after = () => bindPlanner(parts[1]); }
   else if (parts[0] === 'history') { html = viewHistory(parts[1], parts[2], parts[3]); after = bindHistory; }
@@ -858,13 +876,17 @@ go(location.hash || '#/', false);
 }
 (function load(){
   // Show fresh data when it arrives quickly; if the data service is slow or down, fall back to the last copy
-  // this device saw. A saved copy that fails to draw is thrown away, so one bad value can't stick.
+  // this device saw, and say how old it is. A saved copy that fails to draw is thrown away, so one bad value can't stick.
   const app = document.getElementById('app');
-  let cached = null, started = false;
-  try { cached = JSON.parse(localStorage.getItem('mfb_data') || 'null'); } catch (e) {}
+  let cached = null, savedAt = 0, started = false, showingSaved = false;
+  try { cached = JSON.parse(localStorage.getItem('mfb_data') || 'null'); savedAt = Number(localStorage.getItem('mfb_data_at')) || 0; } catch (e) {}
+  const save = d => { try { localStorage.setItem('mfb_data', JSON.stringify(d)); localStorage.setItem('mfb_data_at', String(Date.now())); } catch (e) {} };
+  const stale = msg => { const el = document.getElementById('stale'); if (el) { el.textContent = msg || ''; el.hidden = !msg; } };
+  const savedWhen = () => savedAt ? 'from ' + new Date(savedAt).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'on an earlier visit';
   document.getElementById('title').textContent = 'Loading…';
   app.innerHTML = '<div class="empty">Loading league data…</div>';
   const fail = () => {
+    stale('');
     document.getElementById('title').textContent = 'Could not load';
     app.innerHTML = '<div class="empty">Could not load the league data. Check your connection and refresh.<br><br><button class="btn" type="button" onclick="location.reload()">Try again</button></div>';
   };
@@ -873,7 +895,8 @@ go(location.hash || '#/', false);
     started = true;
     try {
       start(d);
-      if (fresh) { try { localStorage.setItem('mfb_data', JSON.stringify(d)); } catch (e) {} }
+      if (fresh) save(d);
+      else { showingSaved = true; stale(`Showing league data saved ${savedWhen()}. Getting the latest…`); }
     } catch (err) {
       console.error(err);
       if (!fresh) { try { localStorage.removeItem('mfb_data'); } catch (e) {} }   // a saved copy that can't draw is thrown away
@@ -890,9 +913,13 @@ go(location.hash || '#/', false);
       clearTimeout(timer);
       if (!started) return begin(d, true);
       // fresh data came after the saved copy had its turn (whether it drew or failed): keep it, then offer a refresh
-      if (d && Array.isArray(d.players)) { try { localStorage.setItem('mfb_data', JSON.stringify(d)); } catch (err) {} notice(); }
+      if (d && Array.isArray(d.players)) { save(d); stale(''); notice(); }
     })
-    .catch(() => { clearTimeout(timer); if (!started) { if (cached) begin(cached, false); else fail(); } });
+    .catch(() => {
+      clearTimeout(timer);
+      if (!started) { if (cached) begin(cached, false); else fail(); }
+      if (showingSaved) stale(`Showing league data saved ${savedWhen()}. The latest couldn't be loaded right now.`);
+    });
 })();
 </script>
 </body>
