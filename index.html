@@ -719,6 +719,8 @@ function keyDates(){
   if (fresh && ESPN.keeperDeadline && ESPN.keeperDeadline > Date.now()) out.push({ ms: ESPN.keeperDeadline, label: 'Keepers due in ESPN', time: true });
   if (fresh && ESPN.draftDate && ESPN.draftDate > Date.now()) out.push({ ms: ESPN.draftDate, label: `${C.season} draft${ESPN.draftType ? ' (' + ESPN.draftType.toLowerCase() + ')' : ''}`, time: true });
   out.sort((a, b) => a.ms - b.ms);
+  // no date set yet (e.g. "TBD" in the back end's tradesOpen setting)
+  if (!trade && C.tradesOpen) out.push({ ms: null, tbd: true, when: 'TBD', label: 'Trades, waivers and free agency open', note: /^tb[ad]$/i.test(String(C.tradesOpen).trim()) ? 'Date to be announced' : C.tradesOpen });
   if (!out.some(d => /Keepers/.test(d.label))) out.push({ ms: null, label: 'Keepers due in ESPN', note: `TBA · ${C.keeperDeadline}` });
   if (!out.some(d => /draft/.test(d.label))) out.push({ ms: null, label: `${C.season} draft`, note: 'TBA · set in ESPN' });
   return out;
@@ -744,9 +746,9 @@ function viewHome(){
   const old = ESPN && Number(ESPN.season) < C.season;
   head(old || !ESPN || !ESPN.active ? C.season + ' offseason' : C.season + ' season', `${C.keepers.hitters + C.keepers.pitchers}-keeper league · ${DATA.order.length} teams · est. ${C.founded || 2021}`);
   document.title = 'Midwest League · MFB Portal';
-  const kd = keyDates(), next = kd.find(d => d.ms);
+  const kd = keyDates(), next = kd.find(d => d.ms) || kd.find(d => d.tbd);
   const datesHtml = `<section class="card pad" aria-label="Key dates"><div class="ct-row"><h2 class="ct">Coming up</h2><span class="small">From ESPN and the commissioner</span></div>
-    ${kd.map(d => `<div class="drow"><span class="dwhen">${d.ms ? fmtWhen(d.ms, d.time) : 'TBA'}</span><span class="grow"><span>${esc(d.label)}</span>${d.note ? `<span class="small">${esc(d.note)}</span>` : ''}</span>${d.ms ? `<span class="dchip" data-until="${d.ms}">${untilText(d.ms)}</span>` : ''}</div>`).join('')}</section>`;
+    ${kd.map(d => `<div class="drow"><span class="dwhen">${d.ms ? fmtWhen(d.ms, d.time) : d.when || 'TBA'}</span><span class="grow"><span>${esc(d.label)}</span>${d.note ? `<span class="small">${esc(d.note)}</span>` : ''}</span>${d.ms ? `<span class="dchip" data-until="${d.ms}">${untilText(d.ms)}</span>` : ''}</div>`).join('')}</section>`;
   // last results
   let resHtml = '';
   if (ESPN && ESPN.last && ESPN.last.length){
@@ -790,7 +792,9 @@ function viewHome(){
   const lineScore = fin && fin.away ? `<div class="ls" aria-label="Championship result"><div class="ls-hd"><span>${esc(ESPN.season)} championship · categories</span><span>W</span><span>L</span><span>T</span></div>${lsRow(fin.away, fin.winner === 'AWAY')}${lsRow(fin.home, fin.winner === 'HOME')}</div>` : '';
   const champHtml = champ ? `<div class="bd-champ"><span class="bd-lbl">${esc(champ[0])} champion</span><span class="bd-name">${esc(champ[1])}</span>
     <div class="bd-meta">${[teamNameOf(champ[1]), titles > 1 ? ord(titles) + ' title' : 'first title', champ[2] ? 'runner-up ' + champ[2] : ''].filter(Boolean).map(esc).join(' · ')}</div>${lineScore}</div>` : '<div></div>';
-  const nextHtml = next ? `<div class="bd-next" aria-label="Next up"><span class="bd-lbl">Next up</span><div class="cd" data-cd="${next.ms}">${cdHtml(next.ms)}</div><span class="bd-what">${esc(next.label)}</span><span class="bd-when">${fmtWhen(next.ms, next.time)}</span></div>` : '';
+  const nextHtml = !next ? '' : next.ms
+    ? `<div class="bd-next" aria-label="Next up"><span class="bd-lbl">Next up</span><div class="cd" data-cd="${next.ms}">${cdHtml(next.ms)}</div><span class="bd-what">${esc(next.label)}</span><span class="bd-when">${fmtWhen(next.ms, next.time)}</span></div>`
+    : `<div class="bd-next" aria-label="Next up"><span class="bd-lbl">Next up</span><div class="cd"><span class="digits" aria-label="To be determined">${'TBD'.split('').map(c => `<span class="dg">${c}</span>`).join('')}</span></div><span class="bd-what">${esc(next.label)}</span><span class="bd-when">${esc(next.note || 'Date to be announced')}</span></div>`;
   $('board').innerHTML = `<div class="board">${champHtml}${nextHtml}</div>`;
   return `<div class="home">
     <div class="hcol">${datesHtml}${annHtml}${resHtml}${standHtml}</div>
