@@ -81,7 +81,7 @@ nav.top{display:none}
 .bd-when{font-size:13px;color:var(--on-night-2)}
 
 /* bottom tabs */
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:5}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:5}
 nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;color:var(--muted);text-decoration:none;font-size:11px;line-height:12px;font-weight:500;border-radius:8px}
 nav.tabs a.on{color:var(--red)}
 nav.tabs a{position:relative}
@@ -239,7 +239,7 @@ textarea{width:100%;min-height:88px;font:14px/20px Barlow,sans-serif;border:1px 
 .count{flex:1;text-align:center;padding:8px;border-radius:8px;font-weight:500;font-size:13px;background:var(--pos-t);color:var(--pos)}
 .count.bad{background:var(--warn-t);color:var(--warn)}
 .plabel{font-size:13px;font-weight:500;color:var(--ink)}
-.sticky{position:sticky;top:12px;display:flex;flex-direction:column;gap:12px}
+.sticky{display:flex;flex-direction:column;gap:12px}
 
 /* history + rules */
 .hgrid{display:grid;grid-template-columns:1fr;gap:12px}
@@ -294,6 +294,23 @@ mark{background:#ffe58a;color:inherit;border-radius:2px;padding:0 1px}
 .newdata{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:6;border:0;border-radius:10px;background:var(--night);color:var(--on-night);font:500 14px Barlow,sans-serif;padding:12px 16px;box-shadow:0 8px 24px rgba(12,21,38,.2);cursor:pointer;max-width:calc(100% - 32px)}
 .newdata[hidden]{display:none}
 
+/* weekly leaderboard */
+.wkctl{display:flex;align-items:center;gap:12px}
+.wkctl #wsel{flex:1;max-width:360px}
+.lrow{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px;border-bottom:1px solid var(--line)}
+.lrow:last-child{border-bottom:0}
+.lrow.lead{background:var(--navy-t)}
+.lrk{flex:none;width:24px;text-align:center;font:italic 700 20px/1 var(--disp);color:var(--ink-2)}
+.lead .lrk{color:var(--red)}
+.lbar{display:block;height:4px;margin-top:6px;border-radius:2px;background:var(--raised);overflow:hidden}
+.lbar i{display:block;height:100%;border-radius:2px;background:#9fb1c7}
+.lead .lbar i{background:var(--red)}
+.lval{flex:none;min-width:56px;text-align:right;font:italic 700 24px/1 var(--disp);font-variant-numeric:tabular-nums;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.lval small{font:500 11px/1 Barlow,sans-serif;color:var(--muted)}
+.wtbl td{padding:8px 12px}
+.wtbl a{display:block;color:var(--navy);font-weight:500}
+.wtbl td.seed a{color:var(--ink)}
+.prow .lrk{font-size:17px}
 @media (min-width:600px) and (max-width:899px){.teams{grid-template-columns:1fr 1fr}}
 @media (min-width:900px){
   .wrap{padding:0 32px}
@@ -316,6 +333,8 @@ mark{background:#ffe58a;color:inherit;border-radius:2px;padding:0 1px}
   .list{display:none}
   .tbl{display:table}
   .two{grid-template-columns:3fr 2fr;align-items:start}
+  .planner>.sum{grid-column:2;grid-row:1;position:sticky;top:12px}
+  .planner>.lists{grid-column:1;grid-row:1}
   .hgrid{grid-template-columns:repeat(2,1fr)}
   .rules-layout{grid-template-columns:260px 1fr;align-items:start}
   .rules-layout aside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
@@ -362,9 +381,10 @@ const ICON = {
   Keepers: 'M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11',
   Teams: 'M16 11a4 4 0 1 0-8 0M4 20c0-3 3.6-5 8-5s8 2 8 5',
   History: 'M12 8v4l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4',
-  Rules: 'M5 4a1 1 0 0 1 1-1h13v15H6a2 2 0 0 0-2 2V5M4 20a2 2 0 0 0 2 2h13v-4M9 7h6M9 11h6'
+  Rules: 'M5 4a1 1 0 0 1 1-1h13v15H6a2 2 0 0 0-2 2V5M4 20a2 2 0 0 0 2 2h13v-4M9 7h6M9 11h6',
+  Weekly: 'M5 20V12M12 20V5M19 20v-5M3 20h18'
 };
-const NAV = [['Home', '#/'], ['Teams', '#/teams'], ['Keepers', '#/keepers'], ['History', '#/history'], ['Rules', '#/rules']];
+const NAV = [['Home', '#/'], ['Teams', '#/teams'], ['Keepers', '#/keepers'], ['Weekly', '#/weekly'], ['History', '#/history'], ['Rules', '#/rules']];
 function nav(active){
   $('tabs').innerHTML = NAV.map(([n, h]) => `<a href="${h}" class="${n === active ? 'on' : ''}"${n === active ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[n]}"/></svg>${n}</a>`).join('');
   $('topnav').innerHTML = NAV.map(([n, h]) => `<a href="${h}" class="${n === active ? 'on' : ''}"${n === active ? ' aria-current="page"' : ''}>${n}</a>`).join('');
@@ -435,11 +455,11 @@ function viewTeam(abbr){
       const s = (st(p) || {}).p || [];
       return `<tr class="${kept(p) ? 'kept' : ''}"><td class="l"><a href="${plink(p)}">${esc(p.n)}</a></td><td>${esc(p.pos)}</td><td>${esc(info(p).team || '')}</td><td class="cost grp">${pill(p.r, 1)}</td><td>${esc(p.y || '')}</td><td class="grp">${esc(s[2] || '–')}</td><td>${esc(s[3] ?? '–')}</td><td>${esc(s[4] ?? '–')}</td><td>${esc(s[5] ?? '–')}</td><td>${esc(s[6] ?? '–')}</td><td>${esc(s[7] || '–')}</td><td>${esc(s[8] || '–')}</td>${projCells(p)}</tr>`;
     }).join('')}</tbody></table>`;
-  return `${chips}
+  return `<p style="margin:0 0 16px"><a class="btn" href="#/planner/${encodeURIComponent(t.abbr)}">Plan ${esc(t.abbr)} keepers</a></p>
+    ${chips}
     <div class="key"><b>Key</b>${keyCost}${keyKept}<span><span style="color:#9aa1ad;font-weight:600">1</span> in gray = cost has hit the round 1 floor</span></div>
     ${list('Hitters', hit)}${list('Pitchers', pit)}
-    <div class="scroll">${tblH}${tblP}</div>
-    <p style="margin-top:16px"><a class="btn" href="#/planner/${encodeURIComponent(t.abbr)}">Plan ${esc(t.abbr)} keepers</a></p>`;
+    <div class="scroll">${tblH}${tblP}</div>`;
 }
 
 // ---------- Player ----------
@@ -513,18 +533,19 @@ function viewPlanner(abbr){
   const sec = (label, ps) => `<section class="card sec" aria-label="${label}"><div class="sechd"><span>${label}</span><span>${C.season} cost</span></div>${ps.map(row).join('')}</section>`;
   return `<div class="row-between" style="margin-bottom:16px;align-items:center;gap:12px"><label class="plabel" for="tsel">Team</label>
       <select id="tsel" style="flex:1">${teams.map(x => `<option value="${esc(x.abbr)}" ${x.abbr === t.abbr ? 'selected' : ''}>${esc(x.owner)} · ${esc(x.abbr)}</option>`).join('')}</select></div>
-    <div class="two"><div>
-      <div class="key" style="margin-top:0"><b>Key</b>${keyCost}<span><span class="sw sel"></span>Selected</span></div>
-      ${sec('Hitters', t.players.filter(p => !isP(p)))}${sec('Pitchers', t.players.filter(isP))}
-    </div>
-    <section class="card pad sticky" aria-label="Summary">
+    <div class="two planner">
+    <section class="card pad sticky sum" aria-label="Picks you give up">
+      <h2 class="ct" style="margin:0;font-size:18px">Picks you give up in ${C.season}</h2>
+      <div class="lost">${lost.length ? lost.map(r => pill(r)).join('') : '<span class="none">None yet: tick your keepers below</span>'}</div>
       <div class="counts"><span class="count ${nh === C.keepers.hitters ? '' : 'bad'}">Hitters ${nh}/${C.keepers.hitters}</span><span class="count ${np === C.keepers.pitchers ? '' : 'bad'}">Pitchers ${np}/${C.keepers.pitchers}</span></div>
-      <h2 class="ct" style="margin:4px 0 0;font-size:18px">Picks you give up in ${C.season}</h2>
-      <div class="lost">${lost.length ? lost.map(r => pill(r)).join('') : '<span class="none">None yet</span>'}</div>
       <p class="small" style="margin:0">Two keepers in the same round: the second costs the next earlier round you still have; if none is left, the next later one (rulebook 4.3).</p>
       ${sel.length ? `<textarea id="sumtxt" readonly aria-label="Keeper summary">${esc(summary)}</textarea><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="copy" type="button">Copy summary</button><button class="btn ghost" id="clear" type="button">Clear</button></div>` : ''}
       <p class="small" style="margin:0">This is a planner only. Enter your keepers in ESPN by the deadline.</p>
-    </section></div>`;
+    </section>
+    <div class="lists">
+      <div class="key" style="margin-top:0"><b>Key</b>${keyCost}<span><span class="sw sel"></span>Selected</span></div>
+      ${sec('Hitters', t.players.filter(p => !isP(p)))}${sec('Pitchers', t.players.filter(isP))}
+    </div></div>`;
 }
 function bindPlanner(abbr){
   const t = byAbbr(abbr || store.get('mfb_team') || ''), key = 'mfb_keep_' + C.season + '_' + t.abbr;
@@ -773,7 +794,7 @@ function viewHome(){
   const wk = wTab ? tally(weeklyRows(wTab).map(w => w.winner)) : [];
   const raceHtml = (wk.length || sl.length) ? `<section class="card sec" aria-label="Category races"><div class="sechd"><span>${slYear ? slYear + ' season-long categories' : 'Season-long categories'}</span><span>$50 each</span></div>
     ${sl.filter(s => s.year === slYear).map(s => `<div class="prow"><div class="grow"><span class="small">${esc(s.cat)}</span><span class="nm">${esc(s.winner)}</span></div><span class="fig">${esc(s.total)}</span></div>`).join('')}</section>
-    ${wk.length ? `<section class="card sec" aria-label="Weekly wins"><div class="sechd"><span>${wTab.year} weekly category wins</span><span>$20 each</span></div>${wk.slice(0, 6).map(([n, c]) => `<div class="prow"><div class="grow"><span class="nm">${esc(n)}</span></div><span class="fig">${c}</span></div>`).join('')}<a class="prow more" href="#/history/categories/${wTab.year}">All category winners →</a></section>` : ''}` : '';
+    ${wk.length ? `<section class="card sec" aria-label="Weekly wins"><div class="sechd"><span>${wTab.year} weekly category wins</span><span>$20 each</span></div>${wk.slice(0, 6).map(([n, c]) => `<div class="prow"><div class="grow"><span class="nm">${esc(n)}</span></div><span class="fig">${c}</span></div>`).join('')}<a class="prow more" href="#/weekly/${wTab.year}">Weekly leaderboards →</a></section>` : ''}` : '';
   const ann = (DATA.announcements || []).slice(0, 3);
   const annHtml = ann.length ? `<section class="card pad" aria-label="Announcements"><h2 class="ct">From the commissioner</h2>${ann.map(a => `<div class="ann"><p>${esc(a.text)}</p>${a.date ? `<span class="small">${esc(a.date)}</span>` : ''}</div>`).join('')}</section>` : '';
   const tiles = [['Keepers', `${C.season} round values and the keeper planner`, '#/keepers'], ['Teams', 'Every roster with MLB stats', '#/teams'], ['History', 'Champions, drafts, keepers and categories', '#/history'], ['Rules', 'The official rulebook, searchable', '#/rules']];
@@ -802,6 +823,66 @@ setInterval(() => {
   document.querySelectorAll('[data-until]').forEach(el => { el.textContent = untilText(Number(el.dataset.until)); });
   document.querySelectorAll('[data-cd]').forEach(el => { el.innerHTML = cdHtml(Number(el.dataset.cd)); });
 }, 30000);
+
+// ---------- Weekly category leaderboard ----------
+// Team totals come from ESPN (DATA.weekly, by ESPN team abbreviation); the $20 category and the official
+// winner for each week come from the commissioner's Weekly Categories tab.
+const WK = DATA.weekly || null;
+const CAT_ALIAS = { R: ['runs'], HR: ['home runs', 'homeruns', 'hrs'], RBI: ['rbis', 'runs batted in'], SB: ['stolen bases', 'steals'], AVG: ['batting average', 'ba'], OBP: ['on base percentage', 'on-base percentage'], OPS: [], SLG: ['slugging'], H: ['hits'], TB: ['total bases'], K: ['so', 'ks', 'strikeouts'], W: ['wins'], SV: ['saves'], HLD: ['holds'], SVHD: ['saves + holds', 'saves+holds', 'sv+hld', 'sv+h'], QS: ['quality starts'], ERA: [], WHIP: [], 'K/9': ['k9'], 'K/BB': [] };
+const catAbbr = name => { const n = String(name || '').trim().toLowerCase(); for (const [a, l] of Object.entries(CAT_ALIAS)) if (n === a.toLowerCase() || l.includes(n)) return a; return ''; };
+const fmtStat = (a, v) => v == null || v === '' ? '–' : /^(AVG|OBP|OPS|SLG)$/.test(a) ? Number(v).toFixed(3).replace(/^0(?=\.)/, '') : /^(ERA|WHIP|K\/9|K\/BB)$/.test(a) ? Number(v).toFixed(2) : String(Math.round(Number(v) * 10) / 10);
+const espnTeam = a => (ESPN && ESPN.standings || []).find(s => s.abbr === a) || { abbr: a, owner: a, name: '' };
+function viewWeekly(year, week, catSel){
+  nav('Weekly');
+  const tabs = tabsOf('Weekly Categories');
+  const years = Array.from(new Set((WK ? [String(WK.season)] : []).concat(tabs.map(t => String(t.year))))).sort().reverse();
+  const yr = String(year || (WK ? WK.season : years[0] || C.season));
+  const h = tabs.find(t => String(t.year) === yr), sheet = h ? weeklyRows(h) : [];
+  const live = WK && String(WK.season) === yr ? WK : null;
+  const espnWeeks = live ? Object.keys(live.weeks).map(Number) : [];
+  const weekNums = Array.from(new Set(espnWeeks.concat(sheet.map(w => Number(w.week)).filter(Boolean)))).sort((a, b) => a - b);
+  const wk = weekNums.includes(Number(week)) ? Number(week) : (espnWeeks.length ? Math.max.apply(null, espnWeeks) : weekNums[weekNums.length - 1]);
+  const rec = sheet.find(w => Number(w.week) === wk) || null, prize = rec ? catAbbr(rec.cat) : '';
+  const cats = live ? live.cats : [];
+  const a = cats.some(c => c.abbr === catSel) ? catSel : cats.some(c => c.abbr === prize) ? prize : (cats[0] || {}).abbr;
+  const c = cats.find(x => x.abbr === a);
+  const inProgress = live && live.live === wk;
+  head('Weekly categories', wk ? `${yr} · week ${wk}${rec ? ' · $20 category: ' + rec.cat : ''}${inProgress ? ' · in progress' : ''}` : `${yr} · no weeks yet`);
+  if (!wk) return `<div class="card empty">No weekly categories for ${esc(yr)} yet.</div>`;
+
+  const ctrl = `<div class="wkctl"><label class="plabel" for="wsel">Week</label><select id="wsel" data-yr="${esc(yr)}">${weekNums.map(n => { const r = sheet.find(w => Number(w.week) === n); return `<option value="${n}" ${n === wk ? 'selected' : ''}>Week ${n}${r ? ' · ' + esc(r.cat) : ''}${live && live.live === n ? ' (in progress)' : ''}</option>`; }).join('')}</select>
+    ${years.length > 1 ? `<select id="ysel" aria-label="Season">${years.map(y => `<option ${y === yr ? 'selected' : ''}>${esc(y)}</option>`).join('')}</select>` : ''}</div>`;
+
+  let board;
+  if (c){
+    const rows = (live.weeks[wk] || []).map(r => ({ a: r.a, v: r.s[c.id], x: (r.x || []).includes(c.id) })).filter(r => r.v != null)
+      .sort((p, q) => (p.x - q.x) || (c.low ? p.v - q.v : q.v - p.v));
+    rows.forEach((r, i) => { const prev = rows[i - 1]; r.rk = prev && !r.x && !prev.x && r.v === prev.v ? prev.rk : i + 1; });
+    const ok = rows.filter(r => !r.x), best = ok.length ? ok[0].v : 0, top = Math.max.apply(null, ok.map(r => r.v).concat([0]));
+    const w = r => r.x || !best ? 0 : Math.max(4, Math.round(100 * (c.low ? best / r.v : r.v / (top || 1))));
+    const chips = `<div class="chips" aria-label="Category">${cats.map(x => `<a class="chip ${x.abbr === a ? 'on' : ''}" href="#/weekly/${esc(yr)}/${wk}/${encodeURIComponent(x.abbr)}">${esc(x.abbr)}${x.abbr === prize ? ' · $20' : ''}</a>`).join('')}</div>`;
+    board = `${chips}
+      <div class="key"><b>Key</b><span><span class="sw sel"></span>${inProgress ? 'Leading so far' : 'Week leader'}</span>${c.low ? '<span>Lower is better</span>' : ''}${rows.some(r => r.x) ? '<span>Below ESPN minimum = not ranked</span>' : ''}</div>
+      <section class="card sec" aria-label="Week ${wk} ${esc(a)} leaderboard"><div class="sechd"><span>Week ${wk} · ${esc(a)}</span><span>${a === prize ? '$20 category' : 'Not this week\'s $20 category'}</span></div>
+      ${rows.map(r => { const t = espnTeam(r.a); return `<div class="lrow ${r.rk === 1 && !r.x ? 'lead' : ''}"><span class="lrk">${r.x ? '–' : r.rk}</span><span class="mbadge">${esc(r.a)}</span><span class="grow"><span class="nm">${esc(t.owner)}</span><span class="lbar"><i style="width:${w(r)}%"></i></span></span><span class="lval">${fmtStat(a, r.v)}${r.x ? '<small>below min</small>' : ''}</span></div>`; }).join('') || '<div class="empty">No totals for this week yet.</div>'}</section>`;
+  } else {
+    board = `<div class="card pad empty">${WK ? `Team totals are only loaded for the ${esc(WK.season)} season.` : 'Team totals for each week aren\'t loaded yet.'}</div>`;
+  }
+  const official = rec ? `<section class="card pad" aria-label="Official result"><h2 class="ct" style="margin-bottom:4px">Week ${wk} result</h2>
+      <div class="drow"><span class="grow">$20 category</span><b>${esc(rec.cat)}</b></div>
+      <div class="drow"><span class="grow">Winner</span><b>${rec.winner ? esc(rec.winner) + (rec.tb ? ' (tiebreaker)' : '') : inProgress ? 'Week in progress' : 'Not recorded yet'}</b></div>
+      <p class="small" style="margin:8px 0 0">The commissioner's record is official; totals come from ESPN.</p></section>` : '';
+  const lead = tally(sheet.map(w => w.winner));
+  const season = `<section class="card sec" aria-label="${esc(yr)} weekly winners"><div class="sechd"><span>${esc(yr)} weekly winners</span><span>$20 each</span></div>
+      ${sheet.length ? `<table class="htbl wtbl"><thead><tr><th>Wk</th><th class="l">Category</th><th class="l">Winner</th></tr></thead><tbody>${sheet.map(w => `<tr class="${Number(w.week) === wk ? 'po' : ''}"><td class="seed"><a href="#/weekly/${esc(yr)}/${esc(w.week)}">${esc(w.week)}</a></td><td class="l"><a href="#/weekly/${esc(yr)}/${esc(w.week)}">${esc(w.cat)}</a></td><td class="l">${esc(w.winner || '—')}${w.tb ? ' <span class="small">(tiebreaker)</span>' : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No winners recorded</div>'}</section>
+      ${lead.length ? `<section class="card sec" aria-label="Most weekly wins"><div class="sechd"><span>Most weekly wins, ${esc(yr)}</span><span>Wins</span></div>${lead.map(([n, k]) => `<div class="prow"><div class="grow"><span class="nm">${esc(n)}</span></div><span class="fig">${k}</span></div>`).join('')}</section>` : ''}`;
+  return ctrl + `<div class="two" style="margin-top:16px"><div class="stack">${board}</div><div class="stack">${official}${season}</div></div>`;
+}
+function bindWeekly(){
+  const w = $('wsel'), y = $('ysel');
+  if (w) w.addEventListener('change', () => go('#/weekly/' + encodeURIComponent(w.dataset.yr) + '/' + w.value));
+  if (y) y.addEventListener('change', () => go('#/weekly/' + encodeURIComponent(y.value)));
+}
 
 // ---------- Teams index ----------
 function viewTeams(){
@@ -835,6 +916,7 @@ function render(){
   else if (parts[0] === 'rules') { html = viewRules(); after = () => bindRules(parts[1]); }
   else if (parts[0] === 'teams') html = viewTeams();
   else if (parts[0] === 'keepers') html = viewKeepers();
+  else if (parts[0] === 'weekly') { html = viewWeekly(parts[1], parts[2], parts[3]); after = bindWeekly; }
   else html = viewHome();
   $('app').innerHTML = html + `<div class="ftr">Midwest League Fantasy Baseball · stats from the MLB Stats API</div>`;
   if (after) after();
